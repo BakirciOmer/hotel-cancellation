@@ -127,7 +127,7 @@ def _download_artifacts_from_drive(root_dir: Path, file_id: str) -> None:
     zip_path = root_dir / '_artifacts_download.zip'
     try:
         url = f'https://drive.google.com/uc?id={file_id}'
-        out = gdown.download(url=url, output=str(zip_path), quiet=False, fuzzy=True)
+        out = gdown.download(url=url, output=str(zip_path), quiet=False)
         if not out or not zip_path.exists():
             raise RuntimeError('Google Drive indirmesi tamamlanamadı.')
         with zipfile.ZipFile(zip_path, 'r') as zf:
