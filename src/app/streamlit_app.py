@@ -1,4 +1,5 @@
 import sys
+import zipfile
 from pathlib import Path
 
 import altair as alt
@@ -10,6 +11,8 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from src.inference.predictor import ModelPipelineRegistry
+
+DEFAULT_ARTIFACTS_GDRIVE_ID = '1DPf1HdZCaOGV5vYRrd7ZhrcJYarfDQi6'
 
 st.set_page_config(
     page_title='Otel Rezervasyon İptal Tahmini | ML Karar Destek Sistemi',
@@ -114,12 +117,47 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# --- Model Kataloğu Yükleme ---
+# --- Model Kataloğu Yükleme (Bulut ortamında ilk açılışta Drive'dan otomatik indirme) ---
 registry_file = ROOT_DIR / 'artifacts' / '04_model_pipelines' / 'registry.json'
+
+
+def _download_artifacts_from_drive(root_dir: Path, file_id: str) -> None:
+    import gdown
+
+    zip_path = root_dir / '_artifacts_download.zip'
+    try:
+        url = f'https://drive.google.com/uc?id={file_id}'
+        out = gdown.download(url=url, output=str(zip_path), quiet=False, fuzzy=True)
+        if not out or not zip_path.exists():
+            raise RuntimeError('Google Drive indirmesi tamamlanamadı.')
+        with zipfile.ZipFile(zip_path, 'r') as zf:
+            zf.extractall(root_dir)
+    finally:
+        if zip_path.exists():
+            zip_path.unlink()
+
+
+if not registry_file.exists():
+    try:
+        gdrive_id = st.secrets.get('ARTIFACTS_GDRIVE_ID', DEFAULT_ARTIFACTS_GDRIVE_ID)
+    except Exception:
+        gdrive_id = DEFAULT_ARTIFACTS_GDRIVE_ID
+
+    if gdrive_id:
+        with st.spinner('📦 Eğitilmiş modeller ilk açılış için Google Drive üzerinden indiriliyor (~123 MB)...'):
+            try:
+                _download_artifacts_from_drive(ROOT_DIR, gdrive_id)
+            except Exception as exc:
+                st.error(
+                    f'Modeller otomatik indirilemedi: {exc}\n\n'
+                    'Lütfen Drive paylaşım iznini kontrol edin veya `artifacts/` klasörünü proje köküne yerleştirin.'
+                )
+                st.stop()
+
 if not registry_file.exists():
     st.error(
         'Model kataloğu (`artifacts/04_model_pipelines/registry.json`) bulunamadı. '
-        'Lütfen önce `python src/train.py` komutunu veya eğitim notebook\'unu çalıştırın.'
+        'Lütfen önce eğitim notebook\'unu çalıştırın veya hazır `artifacts/` klasörünü ekleyin.'
     )
     st.stop()
 
