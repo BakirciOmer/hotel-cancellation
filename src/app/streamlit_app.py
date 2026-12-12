@@ -1,3 +1,4 @@
+import shutil
 import sys
 import zipfile
 from pathlib import Path
@@ -13,6 +14,7 @@ if str(ROOT_DIR) not in sys.path:
 from src.inference.predictor import ModelPipelineRegistry
 
 DEFAULT_ARTIFACTS_GDRIVE_ID = '1DPf1HdZCaOGV5vYRrd7ZhrcJYarfDQi6'
+ARTIFACTS_VERSION = 'v2_report_6models'
 
 st.set_page_config(
     page_title='Otel Rezervasyon İptal Tahmini | ML Karar Destek Sistemi',
@@ -117,8 +119,9 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# --- Model Kataloğu Yükleme (Bulut ortamında ilk açılışta Drive'dan otomatik indirme) ---
+# --- Model Kataloğu Yükleme (Bulut ortamında ilk açılışta / sürüm değişiminde Drive'dan otomatik indirme) ---
 registry_file = ROOT_DIR / 'artifacts' / '04_model_pipelines' / 'registry.json'
+version_file = ROOT_DIR / 'artifacts' / '.artifacts_version'
 
 
 def _download_artifacts_from_drive(root_dir: Path, file_id: str) -> None:
@@ -130,21 +133,35 @@ def _download_artifacts_from_drive(root_dir: Path, file_id: str) -> None:
         out = gdown.download(url=url, output=str(zip_path), quiet=False)
         if not out or not zip_path.exists():
             raise RuntimeError('Google Drive indirmesi tamamlanamadı.')
+        artifacts_dir = root_dir / 'artifacts'
+        if artifacts_dir.exists():
+            shutil.rmtree(artifacts_dir)
         with zipfile.ZipFile(zip_path, 'r') as zf:
             zf.extractall(root_dir)
+        version_file.write_text(ARTIFACTS_VERSION, encoding='utf-8')
     finally:
         if zip_path.exists():
             zip_path.unlink()
 
 
-if not registry_file.exists():
+needs_download = not registry_file.exists()
+if not needs_download and (
+    not version_file.exists() or version_file.read_text(encoding='utf-8').strip() != ARTIFACTS_VERSION
+):
+    # Eski 7-modelli önbellek varsa temizleyip yeni 6-modelli zip'i indir
+    if 'Ensemble (Soft-Voting)' in registry_file.read_text(encoding='utf-8'):
+        needs_download = True
+    else:
+        version_file.write_text(ARTIFACTS_VERSION, encoding='utf-8')
+
+if needs_download:
     try:
         gdrive_id = st.secrets.get('ARTIFACTS_GDRIVE_ID', DEFAULT_ARTIFACTS_GDRIVE_ID)
     except Exception:
         gdrive_id = DEFAULT_ARTIFACTS_GDRIVE_ID
 
     if gdrive_id:
-        with st.spinner('📦 Eğitilmiş modeller ilk açılış için Google Drive üzerinden indiriliyor (~123 MB)...'):
+        with st.spinner('📦 Eğitilmiş modeller Google Drive üzerinden indiriliyor (~32 MB)...'):
             try:
                 _download_artifacts_from_drive(ROOT_DIR, gdrive_id)
             except Exception as exc:
@@ -541,9 +558,9 @@ with tab2:
     )
     perf_chart = (
         alt.Chart(melted)
-        .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
+        .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4, clip=True)
         .encode(
-            x=alt.X('Model:N', sort=comp_df['Model'].tolist(), axis=alt.Axis(labelAngle=0, labelLimit=140, labelOverlap=False), title=''),
+            x=alt.X('Model:N', sort=comp_df['Model'].tolist(), axis=alt.Axis(labelAngle=-15, labelLimit=140, labelOverlap=False), title=''),
             y=alt.Y('Skor:Q', scale=alt.Scale(domain=[0.60, 0.96]), title='Skor'),
             xOffset='Metrik:N',
             color=alt.Color(
