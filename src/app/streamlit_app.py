@@ -510,7 +510,10 @@ with tab2:
             xOffset='Metrik:N',
             color=alt.Color(
                 'Metrik:N',
-                scale=alt.Scale(range=['#0284C7', '#10B981', '#0D9488', '#6366F1']),
+                scale=alt.Scale(
+                    domain=['Test Accuracy', 'Test F1 (0.50)', 'Test F1 (OOF Eşik)', 'Test ROC-AUC'],
+                    range=['#2563EB', '#F59E0B', '#10B981', '#9333EA'],
+                ),
                 legend=alt.Legend(orient='bottom', title='', columns=4),
             ),
             tooltip=['Model', 'Metrik', alt.Tooltip('Skor:Q', format='.4f')],
