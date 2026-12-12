@@ -1,7 +1,19 @@
 import json
 from pathlib import Path
+
 import joblib
 import pandas as pd
+
+
+# Arayüzde öne çıkarılan 6 en iyi model ve sadeleştirilmiş görünen adları
+UI_MODEL_DISPLAY_NAMES = {
+    'Random Forest (Balanced)': 'Random Forest',
+    'XGBoost (Default)': 'XGBoost',
+    'LightGBM (Balanced)': 'LightGBM',
+    'Decision Tree (Default)': 'Decision Tree',
+    'Logistic Regression (Balanced)': 'Logistic Regression',
+    'KNN (Distance-Weighted)': 'KNN',
+}
 
 
 class ModelPipelineRegistry:
@@ -29,6 +41,17 @@ class ModelPipelineRegistry:
 
     def list_models(self):
         return list(self.model_order)
+
+    def list_ui_models(self):
+        """Arayüz için seçilen 6 temel modeli (katalogda mevcut olanları) sırasıyla döndürür."""
+        selected = [m for m in UI_MODEL_DISPLAY_NAMES if m in self.models_meta]
+        return selected if selected else self.list_models()
+
+    @staticmethod
+    def get_display_name(model_name, clean=True):
+        if clean and model_name in UI_MODEL_DISPLAY_NAMES:
+            return UI_MODEL_DISPLAY_NAMES[model_name]
+        return model_name
 
     def get_pipeline(self, model_name):
         if model_name not in self.models_meta:
@@ -69,16 +92,20 @@ class ModelPipelineRegistry:
             'predicted_canceled': preds,
         }, index=prepared.index)
 
-    def predict_subset(self, model_names, records_df, custom_threshold=None):
+    def predict_subset(self, model_names, records_df, custom_threshold=None, clean_names=False):
+        """Tek bir rezervasyon satırı için seçili modellerin tahminlerini karşılaştırır."""
+        if records_df.empty:
+            raise ValueError('records_df en az bir satır içermelidir.')
+        single_row = records_df.iloc[[0]]
         rows = []
         for m_name in model_names:
-            out = self.predict(m_name, records_df, threshold=custom_threshold)
+            out = self.predict(m_name, single_row, threshold=custom_threshold)
             prob = float(out['cancel_probability'].iloc[0])
             thr = float(out['threshold'].iloc[0])
             pred = int(out['predicted_canceled'].iloc[0])
             metrics = self.models_meta[m_name]['metrics']
             rows.append({
-                'Model': m_name,
+                'Model': self.get_display_name(m_name, clean=clean_names),
                 'İptal Olasılığı (%)': round(prob * 100, 2),
                 'Eşik': round(thr, 2),
                 'Karar': 'İptal Riski (1)' if pred == 1 else 'İptal Yok (0)',
@@ -86,5 +113,26 @@ class ModelPipelineRegistry:
                 'Test F1 (OOF)': metrics['test_f1_oof_thr'],
                 'CV F1 Mean': metrics['cv_f1_mean'],
                 'Test ROC-AUC': metrics['test_roc_auc'],
+            })
+        return pd.DataFrame(rows)
+
+    def get_comparison_dataframe(self, model_names=None, clean_names=False):
+        """Katalogdaki modellerin test ve 5-Fold CV metrik özetini DataFrame olarak döndürür."""
+        target_models = model_names if model_names is not None else self.model_order
+        rows = []
+        for m_name in target_models:
+            info = self.models_meta[m_name]
+            metrics = info.get('metrics', {})
+            rows.append({
+                'Model': self.get_display_name(m_name, clean=clean_names),
+                'Optimal Eşik': round(float(info.get('optimal_threshold', 0.5)), 2),
+                'Test Accuracy': round(float(metrics.get('test_accuracy', 0.0)), 4),
+                'Test Precision': round(float(metrics.get('test_precision', 0.0)), 4),
+                'Test Recall': round(float(metrics.get('test_recall', 0.0)), 4),
+                'Test F1 (0.50)': round(float(metrics.get('test_f1_050', 0.0)), 4),
+                'Test F1 (OOF Eşik)': round(float(metrics.get('test_f1_oof_thr', 0.0)), 4),
+                'Test ROC-AUC': round(float(metrics.get('test_roc_auc', 0.0)), 4),
+                'CV F1 Mean': round(float(metrics.get('cv_f1_mean', 0.0)), 4),
+                'CV ROC-AUC Mean': round(float(metrics.get('cv_roc_auc_mean', 0.0)), 4),
             })
         return pd.DataFrame(rows)

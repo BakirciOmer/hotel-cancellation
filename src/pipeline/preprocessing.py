@@ -1,6 +1,7 @@
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import MinMaxScaler, OneHotEncoder, RobustScaler, StandardScaler
+
 from src.features import HotelFeatureTransformer
 
 CAT_COLS = [
@@ -24,8 +25,36 @@ CONTINUOUS_COLS = [
     'required_car_parking_spaces', 'total_of_special_requests',
 ]
 
-def build_preprocessing_pipeline(scale_numeric=False, rare_threshold=0.01, adr_quantile=0.999):
-    num_transformer = StandardScaler() if scale_numeric else 'passthrough'
+SCALER_MAP = {
+    'standard': StandardScaler,
+    'robust': RobustScaler,
+    'minmax': MinMaxScaler,
+}
+
+
+def build_preprocessing_pipeline(
+    scale_numeric=False,
+    scaler_type='standard',
+    rare_threshold=0.01,
+    adr_quantile=0.999,
+):
+    """Ön işleme ve özellik mühendisliği pipeline'ını oluşturur.
+
+    Parametreler
+    ------------
+    scale_numeric : bool
+        Sayısal sütunların ölçeklenip ölçeklenmeyeceği (ağaç modelleri için False,
+        Logistic Regression ve KNN için True).
+    scaler_type : {'standard', 'robust', 'minmax'}
+        `scale_numeric=True` iken kullanılacak ölçekleyici.
+    """
+    if scale_numeric:
+        if scaler_type not in SCALER_MAP:
+            raise ValueError(f"Desteklenmeyen scaler_type: {scaler_type}. Seçenekler: {list(SCALER_MAP)}")
+        num_transformer = SCALER_MAP[scaler_type]()
+    else:
+        num_transformer = 'passthrough'
+
     col_transformer = ColumnTransformer(
         transformers=[
             ('cat', OneHotEncoder(handle_unknown='ignore', sparse_output=False), CAT_COLS),

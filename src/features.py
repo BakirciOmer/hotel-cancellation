@@ -28,8 +28,12 @@ class HotelFeatureTransformer(BaseEstimator, TransformerMixin):
 
     def fit(self, X, y=None):
         df_fit = X.copy()
-        self.children_median_ = float(df_fit['children'].median())
-        self.adr_upper_limit_ = float(df_fit['adr'].quantile(self.adr_quantile))
+        self.children_median_ = float(
+            pd.to_numeric(df_fit['children'], errors='coerce').median()
+        )
+        self.adr_upper_limit_ = float(
+            pd.to_numeric(df_fit['adr'], errors='coerce').quantile(self.adr_quantile)
+        )
 
         df_fit['country'] = df_fit['country'].fillna('Unknown').astype(str)
         df_fit['agent'] = df_fit['agent'].apply(self._format_agent)
@@ -50,10 +54,24 @@ class HotelFeatureTransformer(BaseEstimator, TransformerMixin):
             else:
                 part['is_company'] = 0
 
-        part['children'] = part['children'].fillna(self.children_median_).astype(int)
+        part['children'] = (
+            pd.to_numeric(part['children'], errors='coerce')
+            .fillna(self.children_median_)
+            .clip(lower=0)
+            .astype(int)
+        )
         part['country'] = part['country'].fillna('Unknown').astype(str)
         part['agent'] = part['agent'].apply(self._format_agent)
-        part['adr'] = part['adr'].clip(upper=self.adr_upper_limit_)
+        part['adr'] = (
+            pd.to_numeric(part['adr'], errors='coerce')
+            .fillna(0.0)
+            .clip(lower=0.0, upper=self.adr_upper_limit_)
+        )
+        part['lead_time'] = (
+            pd.to_numeric(part['lead_time'], errors='coerce')
+            .fillna(0.0)
+            .clip(lower=0.0)
+        )
 
         month_num = part['arrival_date_month'].map(self.MONTH_MAP).fillna(1)
         part['arrival_month_sin'] = np.sin(2 * np.pi * month_num / 12)

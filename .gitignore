@@ -3,8 +3,10 @@
 .ipynb_checkpoints/
 .venv/
 venv/
+.DS_Store
 data/raw/*.csv
 data/processed/*.csv
 artifacts/
 *.joblib
+*.pkl
 *.parquet
