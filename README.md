@@ -25,12 +25,13 @@ hotel-cancellation-ml/
     └── logistic_regression/
 ```
 
-## Öne Çıkan 6 Model (Arayüz Seçimi)
+## Öne Çıkan 7 Model (Arayüz Seçimi)
 
-Eğitim notebook'u 6 algoritmanın Default ve Balanced/Distance varyantlarıyla toplam **12 bağımsız pipeline** eğitir. Arayüzde her algoritmanın en iyi performans gösteren varyantı sadeleştirilmiş adıyla varsayılan olarak sunulur (isteğe bağlı olarak tüm 12 varyant da açılabilir):
+Eğitim notebook'u 6 algoritmanın Default ve Balanced/Distance varyantları + **Soft-Voting Ensemble** ile toplam **13 bağımsız pipeline** eğitir. Arayüzde öne çıkan 7 model sadeleştirilmiş adlarıyla varsayılan olarak sunulur (isteğe bağlı olarak tüm 13 varyant da açılabilir):
 
 | Arayüz Adı | Pipeline Varyantı | Ölçekleme |
 | :--- | :--- | :--- |
+| **Ensemble (Soft-Voting)** | LGBM + XGBoost + RF + HistGB (`0.40/0.30/0.15/0.15`) | Yok (Ağaç tabanlı) |
 | **Random Forest** | Random Forest (Balanced) | Yok (Ağaç tabanlı) |
 | **XGBoost** | XGBoost (Default) | Yok (Ağaç tabanlı) |
 | **LightGBM** | LightGBM (Balanced) | Yok (Ağaç tabanlı) |
@@ -75,6 +76,7 @@ Ortak `69.572` eğitim / `17.394` test (102 özellik) ayrımı üzerinde **bireb
 
 | Model | Eski Acc → Yeni Acc | Eski F1 → Yeni F1 | Eski AUC → Yeni AUC |
 | :--- | :---: | :---: | :---: |
+| **Ensemble (Soft-Voting)** *(Yeni 7. Model)* | — → **`0.8549`** | — → **`0.7472`** *(Opt: **0.7511**)* | — → **`0.9241`** |
 | **LightGBM (Balanced)** | `0.8436` → **`0.8450`** | `0.7453` → **`0.7486`** | `0.9238` → `0.9236` |
 | **Random Forest (Balanced)** | `0.8356` → **`0.8449`** | `0.7362` → **`0.7443`** | `0.9164` → **`0.9192`** |
 | **XGBoost (Default)** | `0.8541` → **`0.8548`** | `0.7198` → **`0.7226`** | `0.9204` → **`0.9233`** |

@@ -5,11 +5,12 @@ import joblib
 import pandas as pd
 
 
-# Arayüzde öne çıkarılan 6 en iyi model ve sadeleştirilmiş görünen adları
+# Arayüzde öne çıkarılan 7 en iyi model (6 temel algoritma + Soft-Voting Ensemble) ve sadeleştirilmiş adları
 UI_MODEL_DISPLAY_NAMES = {
-    'Random Forest (Balanced)': 'Random Forest',
-    'XGBoost (Default)': 'XGBoost',
+    'Ensemble (Soft-Voting)': 'Ensemble (Soft-Voting)',
     'LightGBM (Balanced)': 'LightGBM',
+    'XGBoost (Default)': 'XGBoost',
+    'Random Forest (Balanced)': 'Random Forest',
     'Decision Tree (Default)': 'Decision Tree',
     'Logistic Regression (Balanced)': 'Logistic Regression',
     'KNN (Distance-Weighted)': 'KNN',
