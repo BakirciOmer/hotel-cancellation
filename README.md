@@ -25,19 +25,18 @@ hotel-cancellation-ml/
     └── logistic_regression/
 ```
 
-## Öne Çıkan 7 Model (Arayüz Seçimi)
+## Öne Çıkan 6 Model (Arayüz, Rapor ve Karbon Analizi ile Birebir Uyumlu)
 
-Eğitim notebook'u 6 algoritmanın Default ve Balanced/Distance varyantları + **Soft-Voting Ensemble** ile toplam **13 bağımsız pipeline** eğitir. Arayüzde öne çıkan 7 model sadeleştirilmiş adlarıyla varsayılan olarak sunulur (isteğe bağlı olarak tüm 13 varyant da açılabilir):
+Eğitim notebook'u 6 algoritmanın Default ve Balanced/Distance varyantlarıyla toplam **12 bağımsız pipeline** eğitir. Arayüzde rapordaki 6 öne çıkan model sadeleştirilmiş adlarıyla sunulur:
 
 | Arayüz Adı | Pipeline Varyantı | Ölçekleme |
 | :--- | :--- | :--- |
-| **Ensemble (Soft-Voting)** | LGBM + XGBoost + RF + HistGB (`0.40/0.30/0.15/0.15`) | Yok (Ağaç tabanlı) |
+| **LightGBM** | LightGBM (Balanced) | Yok (Ağaç tabanlı) |
 | **Random Forest** | Random Forest (Balanced) | Yok (Ağaç tabanlı) |
 | **XGBoost** | XGBoost (Default) | Yok (Ağaç tabanlı) |
-| **LightGBM** | LightGBM (Balanced) | Yok (Ağaç tabanlı) |
 | **Decision Tree** | Decision Tree (Default) | Yok (Ağaç tabanlı) |
-| **Logistic Regression** | Logistic Regression (Balanced, `C=1.0`) | `StandardScaler` |
-| **KNN** | KNN (Distance-Weighted, `K=11`, Manhattan) | `RobustScaler` |
+| **Logistic Regression** | Logistic Regression (Balanced) | `StandardScaler` |
+| **KNN** | KNN (Distance-Weighted) | `StandardScaler` |
 
 ## Kurulum ve Çalıştırma
 
@@ -72,17 +71,16 @@ streamlit run app.py
 
 ## Bireysel Ekip Deneyleri (`experiments/`) ve Nihai Model Skorları
 
-Ham `hotel_bookings.csv` (`119.390` → temizlik sonrası `69.783` eğitim / `17.446` test, `arrival_month_sin/cos` dahil sızıntısız `Pipeline`) üzerinde eğitilen **7 resmi modelin** nihai test ve 5-katlı CV sonuçları *(canlı arayüzdeki `registry.json` ile birebir aynıdır)*:
+Ham `hotel_bookings.csv` (`119.390` → temizlik sonrası `69.783` eğitim / `17.446` test, sızıntısız `Pipeline`) üzerinde eğitilen **6 resmi modelin** nihai test sonuçları *(rapor, karbon analizi ve canlı arayüzdeki `registry.json` ile birebir aynıdır)*:
 
-| Model | Test Accuracy (0.50) | Test F1 (0.50) | Test F1 (OOF Eşik) | Test ROC-AUC |
-| :--- | :---: | :---: | :---: | :---: |
-| **Ensemble (Soft-Voting)** *(7. Model)* | **`%86.04`** | **`0.7606`** | **`0.7607`** *(t=0.48)* | **`0.9294`** |
-| **XGBoost (Default)** | **`%86.19`** | `0.7405` | `0.7602` *(t=0.37)* | `0.9284` |
-| **LightGBM (Balanced)** | `%84.78` | `0.7575` | `0.7597` *(t=0.56)* | `0.9287` |
-| **Random Forest (Balanced)** | `%84.97` | `0.7558` | `0.7518` *(t=0.56)* | `0.9255` |
-| **Decision Tree (Default)** | `%83.98` | `0.6919` | `0.7230` *(t=0.33)* | `0.9061` |
-| **Logistic Regression (Balanced)** | `%79.03` | `0.6926` | `0.6965` *(t=0.56)* | `0.8816` |
-| **KNN (Distance-Weighted)** | `%81.96` | `0.6653` | `0.6789` *(t=0.38)* | `0.8664` |
+| Model | Test Accuracy (0.50) | Test Precision (0.50) | Test Recall (0.50) | Test F1 (0.50) | Test ROC-AUC |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **LightGBM (Balanced)** | `%84.92` | `0.6788` | `0.8582` | **`0.7580`** | **`0.9287`** |
+| **Random Forest (Balanced)** | `%84.87` | `0.6862` | `0.8299` | `0.7512` | `0.9222` |
+| **XGBoost (Default)** | **`%86.01`** | `0.7619` | `0.7155` | `0.7380` | `0.9261` |
+| **Logistic Regression (Balanced)** | `%79.03` | `0.5805` | `0.8584` | `0.6926` | `0.8816` |
+| **Decision Tree (Default)** | `%83.89` | `0.7324` | `0.6533` | `0.6906` | `0.9028` |
+| **KNN (Distance-Weighted)** | `%81.67` | `0.6796` | `0.6324` | `0.6552` | `0.8639` |
 
 - **Decision Tree** (`experiments/decision_tree/`): `entropy`, `max_depth=18`, `min_samples_leaf=35`, `min_samples_split=100` (iyileştirilmiş: `max_depth=20`, `min_samples_split=80`, `min_samples_leaf=30`, `ccp_alpha=0.0001`).
 - **KNN** (`experiments/knn/`): `StandardScaler / MinMaxScaler / RobustScaler` karşılaştırması, K / mesafe / ağırlık GridSearch'ü ve dengesizlik yöntemleri (`Undersampling`, `Oversampling`, `SMOTE`, `CV Eşik Ayarı`).

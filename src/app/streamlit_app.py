@@ -681,13 +681,12 @@ with tab4:
     with m_right:
         st.markdown(
             """
-            #### 🤖 Kullanılan 7 Resmi Model
-            1. **Ensemble (Soft-Voting):** Optimize edilmiş LightGBM (`0.40`) + XGBoost (`0.30`) + Random Forest (`0.15`) + HistGradientBoosting (`0.15`) birleşimi.
-            2. **LightGBM:** `num_leaves=127`, `lr=0.03`, `max_bin=511`, `class_weight='balanced'`.
-            3. **XGBoost:** `max_depth=10`, `lr=0.03`, `tree_method='hist'`, `max_bin=512`, L1/L2 ceza.
-            4. **Random Forest:** `n_estimators=350`, `max_depth=28`, `max_features=0.25`, `class_weight='balanced'`.
-            5. **Decision Tree:** `criterion='entropy'`, `max_depth=20`, `ccp_alpha=0.0001` budama.
-            6. **Logistic Regression:** `C=1.0`, `class_weight='balanced'`, `StandardScaler`.
-            7. **KNN:** `K=11`, `weights='distance'`, Manhattan (`p=1`), `RobustScaler`.
+            #### 🤖 Kullanılan 6 Model (Rapor & Karbon Analizi ile Birebir Uyumlu)
+            1. **LightGBM:** `n_estimators=600`, `lr=0.04`, `num_leaves=127`, `min_child_samples=40`, `class_weight='balanced'`.
+            2. **Random Forest:** `n_estimators=150`, `max_depth=25`, `min_samples_split=10`, `class_weight='balanced'`.
+            3. **XGBoost:** `n_estimators=600`, `lr=0.06`, `max_depth=8`.
+            4. **Decision Tree:** `criterion='entropy'`, `max_depth=18`, `min_samples_split=100`, `min_samples_leaf=35`.
+            5. **Logistic Regression:** `C=1.0`, `max_iter=1000`, `class_weight='balanced'`, `StandardScaler`.
+            6. **KNN:** `K=11`, `weights='distance'`, `StandardScaler`.
             """
         )
