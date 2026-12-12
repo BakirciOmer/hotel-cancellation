@@ -70,21 +70,19 @@ data/raw/hotel_bookings.csv
 streamlit run app.py
 ```
 
-## Bireysel Ekip Deneyleri (`experiments/`) ve Optimizasyon Özeti
+## Bireysel Ekip Deneyleri (`experiments/`) ve Nihai Model Skorları
 
-Ortak `69.572` eğitim / `17.394` test (102 özellik) ayrımı üzerinde **birebir aynı `0.50` eşiğinde tekil eğitimle** (`main` vs `develop`) doğrulanmış karşılaştırma:
+Ham `hotel_bookings.csv` (`119.390` → temizlik sonrası `69.783` eğitim / `17.446` test, `arrival_month_sin/cos` dahil sızıntısız `Pipeline`) üzerinde eğitilen **7 resmi modelin** nihai test ve 5-katlı CV sonuçları *(canlı arayüzdeki `registry.json` ile birebir aynıdır)*:
 
-| Model | Eski Acc → Yeni Acc | Eski F1 → Yeni F1 | Eski AUC → Yeni AUC |
-| :--- | :---: | :---: | :---: |
-| **Ensemble (Soft-Voting)** *(Yeni 7. Model)* | — → **`0.8549`** | — → **`0.7472`** *(Opt: **0.7511**)* | — → **`0.9241`** |
-| **LightGBM (Balanced)** | `0.8436` → **`0.8450`** | `0.7453` → **`0.7486`** | `0.9238` → `0.9236` |
-| **Random Forest (Balanced)** | `0.8356` → **`0.8449`** | `0.7362` → **`0.7443`** | `0.9164` → **`0.9192`** |
-| **XGBoost (Default)** | `0.8541` → **`0.8548`** | `0.7198` → **`0.7226`** | `0.9204` → **`0.9233`** |
-| **Decision Tree (Default)** | `0.8374` → **`0.8404`** | `0.6816` → **`0.6869`** | `0.8972` → **`0.9008`** |
-| **Logistic Regression (Balanced)** | `0.7829` → `0.7829` *(korundu)* | `0.6761` → `0.6761` | `0.8730` → `0.8730` |
-| **KNN (Distance-Weighted)** | `0.8191` → **`0.8259`** | `0.6528` → **`0.6704`** | `0.8619` → **`0.8714`** |
-
-*(OOF eşik optimizasyonu ve Weighted Blend / Stacking Ensemble ile Test Accuracy `%85.36`, Test ROC-AUC `0.9244`, OOF F1 `0.7488` seviyesine ulaşmaktadır.)*
+| Model | Test Accuracy (0.50) | Test F1 (0.50) | Test F1 (OOF Eşik) | Test ROC-AUC |
+| :--- | :---: | :---: | :---: | :---: |
+| **Ensemble (Soft-Voting)** *(7. Model)* | **`%86.04`** | **`0.7606`** | **`0.7607`** *(t=0.48)* | **`0.9294`** |
+| **XGBoost (Default)** | **`%86.19`** | `0.7405` | `0.7602` *(t=0.37)* | `0.9284` |
+| **LightGBM (Balanced)** | `%84.78` | `0.7575` | `0.7597` *(t=0.56)* | `0.9287` |
+| **Random Forest (Balanced)** | `%84.97` | `0.7558` | `0.7518` *(t=0.56)* | `0.9255` |
+| **Decision Tree (Default)** | `%83.98` | `0.6919` | `0.7230` *(t=0.33)* | `0.9061` |
+| **Logistic Regression (Balanced)** | `%79.03` | `0.6926` | `0.6965` *(t=0.56)* | `0.8816` |
+| **KNN (Distance-Weighted)** | `%81.96` | `0.6653` | `0.6789` *(t=0.38)* | `0.8664` |
 
 - **Decision Tree** (`experiments/decision_tree/`): `entropy`, `max_depth=18`, `min_samples_leaf=35`, `min_samples_split=100` (iyileştirilmiş: `max_depth=20`, `min_samples_split=80`, `min_samples_leaf=30`, `ccp_alpha=0.0001`).
 - **KNN** (`experiments/knn/`): `StandardScaler / MinMaxScaler / RobustScaler` karşılaştırması, K / mesafe / ağırlık GridSearch'ü ve dengesizlik yöntemleri (`Undersampling`, `Oversampling`, `SMOTE`, `CV Eşik Ayarı`).
