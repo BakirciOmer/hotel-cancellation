@@ -69,8 +69,20 @@ data/raw/hotel_bookings.csv
 streamlit run app.py
 ```
 
-## Bireysel Ekip Deneyleri (`experiments/`)
+## Bireysel Ekip Deneyleri (`experiments/`) ve Optimizasyon Özeti
 
-- **Decision Tree** (`experiments/decision_tree/`): `entropy`, `max_depth=18`, `min_samples_leaf=35`, `min_samples_split=100` (Test F1: `0.6816`, ROC-AUC: `0.8972`).
-- **KNN** (`experiments/knn/`): `StandardScaler / MinMaxScaler / RobustScaler` karşılaştırması, K / mesafe / ağırlık GridSearch'ü ve dengesizlik yöntemleri (`Undersampling`, `Oversampling`, `SMOTE`, `CV Eşik Ayarı` — en iyi F1: `0.6853`, `t=0.42`, `K=11`, Manhattan, `RobustScaler`).
-- **Logistic Regression** (`experiments/logistic_regression/`): `GridSearchCV` ile `C=10`, `class_weight='balanced'` optimizasyonu (Test F1: `0.6760`, Recall: `0.8293`, ROC-AUC: `0.8731`).
+Ortak 69.572 eğitim / 17.394 test (102 özellik) ayrımı üzerinde yapılan sızıntısız 5-katlı CV + OOF eşik optimizasyonu ve hiperparametre iyileştirme sonuçları:
+
+| Model | Baseline Test F1 (0.50) | İyileştirilmiş Test F1 (OOF Eşik) | Test Accuracy | Test ROC-AUC |
+| :--- | :---: | :---: | :---: | :---: |
+| **Weighted Blend / Stacking Ensemble** | — | `0.7494` *(OOF F1: 0.7488)* | **0.8536** | **0.9244** |
+| **LightGBM (Tuned)** | `0.7453` | **0.7512** *(OOF: 0.7470)* | `0.8503` | `0.9238` |
+| **XGBoost (Tuned)** | `0.7198` | `0.7492` *(OOF: 0.7454)* | `0.8519` | `0.9230` |
+| **Random Forest (Tuned)** | `0.7362` | `0.7415` *(OOF: 0.7435)* | `0.8459` | `0.9189` |
+| **Decision Tree (Tuned + Pruning)** | `0.6816` | `0.7251` *(+0.0435)* | `0.8313` | `0.9095` |
+| **KNN (Manhattan + RobustScaler + Eşik)** | `0.6704` | `0.6853` *(t=0.42)* | `0.8149` | `0.8714` |
+| **Logistic Regression (Balanced, `C=10`)** | `0.6294` | `0.6792` *(OOF: 0.6868)* | `0.7954` | `0.8730` |
+
+- **Decision Tree** (`experiments/decision_tree/`): `entropy`, `max_depth=18`, `min_samples_leaf=35`, `min_samples_split=100` (iyileştirilmiş: `max_depth=22`, `min_samples_split=40`, `min_samples_leaf=15`, `ccp_alpha=0.00005`).
+- **KNN** (`experiments/knn/`): `StandardScaler / MinMaxScaler / RobustScaler` karşılaştırması, K / mesafe / ağırlık GridSearch'ü ve dengesizlik yöntemleri (`Undersampling`, `Oversampling`, `SMOTE`, `CV Eşik Ayarı`).
+- **Logistic Regression** (`experiments/logistic_regression/`): `GridSearchCV` ile `C=10`, `class_weight='balanced'` optimizasyonu.
